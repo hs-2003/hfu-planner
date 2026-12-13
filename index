@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ultimate Student Planner — HFU BME1 & German</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            notionBg: '#191919',
+            notionCard: '#202020',
+            notionHover: '#262626',
+            notionBorder: '#2f2f2f',
+            sageBg: '#1f2e24',
+            sageBorder: '#2d4736',
+            sageAccent: '#4ade80',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #191919;
+      color: #ebebeb;
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* Cozy lofi botanical pixel/gradient header */
+    .cozy-banner {
+      background:
+        radial-gradient(circle at 18% 35%, rgba(74, 222, 128, 0.25), transparent 42%),
+        radial-gradient(circle at 82% 25%, rgba(251, 191, 36, 0.22), transparent 45%),
+        linear-gradient(135deg, #132219 0%, #1d2c22 38%, #2a241b 75%, #191919 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cozy-banner::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+      background-size: 16px 16px;
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    /* Retro Flip Clock Cards */
+    .flip-card {
+      background: linear-gradient(180deg, #272727 0%, #222222 49%, #181818 50%, #1d1d1d 100%);
+      border: 1px solid #343434;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      position: relative;
+    }
+
+    .flip-card::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 1.5px;
+      background: rgba(0, 0, 0, 0.72);
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    /* Custom Notion-style checkbox */
+    .notion-checkbox {
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      border: 1.5px solid #525252;
+      background-color: rgba(0, 0, 0, 0.2);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    .notion-checkbox:hover {
+      border-color: #4ade80;
+    }
+
+    .notion-checkbox:checked {
+      background-color: #3b82f6;
+      border-color: #3b82f6;
+    }
+
+    .notion-checkbox:checked::after {
+      content: "✓";
+      color: white;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    /* Subtle custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #191919;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #333333;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #484848;
+    }
+
+    @keyframes pulsePop {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+      100% { transform: scale(1); }
+    }
+    .pop-anim {
+      animation: pulsePop 0.2s ease-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Toast Notification Banner -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 rounded-xl border border-sageBorder bg-sageBg px-4 py-3 text-sm font-medium text-emerald-200 shadow-2xl transition-all">
+    <span class="h-2 w-2 rounded-full bg-sageAccent"></span>
+    <span id="toast-msg">Saved to planner</span>
+  </div>
+
+  <!-- Top Notion-Style Header Banner -->
+  <header class="cozy-banner border-b border-notionBorder">
+    <div class="mx-auto max-w-[1440px] px-4 py-6 sm:px-8 sm:py-8 relative z-10">
+      <!-- Top Breadcrumb & Controls -->
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div class="flex items-center gap-2 text-xs text-neutral-400">
+          <span class="inline-flex items-center gap-1.5 rounded-md bg-black/35 px-2.5 py-1 border border-white/10 text-neutral-200 font-medium">
+            🎓 HFU • VS-Schwenningen
+          </span>
+          <span>/</span>
+          <span class="text-neutral-300">BME1 & German Discipline OS</span>
+        </div>
+
+        <!-- Mode Switcher Pill -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex rounded-xl bg-black/45 p-1 border border-white/10 backdrop-blur-sm">
+            <button id="btn-mode-campus" onclick="setMode('campus')"
+              class="rounded-lg px-3 py-1.5 text-xs font-semibold transition-all flex items-center gap-1.5">
+              <span>🏫</span>
+              <span>HFU Campus Mode (Mon–Fri)</span>
+            </button>
+            <button id="btn-mode-travel" onclick="setMode('travel')"
+              class="rounded-lg px-3 py-1.5 text-xs font-semibold transition-all flex items-center gap-1.5">
+              <span>✈️</span>
+              <span>World Travel Leave (23.12 – 06.01)</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Title + Retro Flip Clock + City/Status Strip -->
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+        <div>
+          <div class="flex items-center gap-3 mb-2">
+            <div class="h-12 w-12 rounded-2xl bg-sageBg border border-sageBorder flex items-center justify-center text-2xl shadow-lg">
+              🧬
+            </div>
+            <div>
+              <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+                Ultimate Student Planner
+              </h1>
+              <p class="text-xs sm:text-sm text-neutral-300 mt-0.5">
+                Biomedical Engineering (BME1) • German Immersion &amp; World Leave Discipline
+              </p>
+            </div>
+          </div>
+
+          <!-- Active Location & Countdown Pill -->
+          <div class="mt-3 flex flex-wrap items-center gap-2 text-xs">
+            <span id="current-city-badge" class="inline-flex items-center gap-1.5 rounded-lg bg-notionCard/90 border border-notionBorder px-3 py-1.5 text-neutral-200">
+              📍 Location: <strong id="city-name-display" class="text-emerald-400">Villingen-Schwenningen, DE</strong>
+            </span>
+            <span id="leave-countdown-badge" class="inline-flex items-center gap-1.5 rounded-lg bg-amber-500/10 border border-amber-500/25 px-3 py-1.5 text-amber-300 font-medium">
+              🗓️ Winter Leave: 23.12.2026 – 06.01.2027
+            </span>
+          </div>
+        </div>
+
+        <!-- Live Retro Flip Clock & Timezone Toggle -->
+        <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 bg-black/35 border border-white/10 rounded-2xl p-3.5 backdrop-blur-md">
+          <div class="flex items-center gap-2">
+            <div class="flip-card rounded-xl px-3.5 py-2.5 text-center min-w-[60px]">
+              <span id="clock-hours" class="font-mono text-2xl sm:text-3xl font-bold text-white tracking-wider">00</span>
+            </div>
+            <span class="font-mono text-xl font-bold text-neutral-500">:</span>
+            <div class="flip-card rounded-xl px-3.5 py-2.5 text-center min-w-[60px]">
+              <span id="clock-mins" class="font-mono text-2xl sm:text-3xl font-bold text-white tracking-wider">00</span>
+            </div>
+            <span class="font-mono text-xl font-bold text-neutral-500">:</span>
+            <div class="flip-card rounded-xl px-3.5 py-2.5 text-center min-w-[60px]">
+              <span id="clock-secs" class="font-mono text-2xl sm:text-3xl font-bold text-emerald-400 tracking-wider">00</span>
+            </div>
+          </div>
+
+          <div class="flex flex-col justify-between gap-1.5 text-xs">
+            <div id="clock-date-label" class="text-neutral-300 font-medium">Sun, 13 Dec 2026</div>
+            <button onclick="toggleTimezone()" id="tz-toggle-btn"
+              class="inline-flex items-center gap-1.5 rounded-lg bg-notionCard hover:bg-notionHover border border-notionBorder px-2.5 py-1.5 text-[11px] font-medium text-neutral-200 transition">
+              <span>🕒</span>
+              <span id="tz-label">Villingen-Schwenningen (CET)</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main 3-Column Notion Workspace Grid -->
+  <main class="mx-auto max-w-[1440px] px-4 py-6 sm:px-8">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- ==================== LEFT COLUMN (3 cols) ==================== -->
+      <aside class="lg:col-span-3 space-y-6">
+
+        <!-- Quick Actions Card -->
+        <section class="rounded-2xl bg-notionCard border border-notionBorder p-4 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-neutral-400">Quick Actions</h2>
+            <span class="text-[11px] text-neutral-500">1-Tap Log</span>
+          </div>
+          <div class="grid grid-cols-2 lg:grid-cols-1 gap-2">
+            <button onclick="openModal('task')"
+              class="w-full flex items-center gap-2.5 rounded-xl bg-notionHover/80 hover:bg-[#2d2d2d] border border-notionBorder px-3 py-2.5 text-left text-xs font-medium text-neutral-100 transition">
+              <span class="flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400">＋</span>
+              <span>New Focus Task</span>
+            </button>
+            <button onclick="quickAddGerman()"
+              class="w-full flex items-center gap-2.5 rounded-xl bg-notionHover/80 hover:bg-[#2d2d2d] border border-notionBorder px-3 py-2.5 text-left text-xs font-medium text-neutral-100 transition">
+              <span class="flex h-6 w-6 items-center justify-center rounded-lg bg-amber-500/15 text-amber-400">🇩🇪</span>
+              <span>+15m German Sprint</span>
+            </button>
+            <button onclick="openModal('city')"
+              class="w-full flex items-center gap-2.5 rounded-xl bg-notionHover/80 hover:bg-[#2d2d2d] border border-notionBorder px-3 py-2.5 text-left text-xs font-medium text-neutral-100 transition">
+              <span class="flex h-6 w-6 items-center justify-center rounded-lg bg-sky-500/15 text-sky-400">🌍</span>
+              <span>Log Travel City</span>
+            </button>
+            <button onclick="openModal('reset')"
+              class="w-full flex items-center gap-2.5 rounded-xl bg-notionHover/40 hover:bg-red-950/30 border border-notionBorder hover:border-red-900/50 px-3 py-2.5 text-left text-xs font-medium text-neutral-300 hover:text-red-300 transition">
+              <span class="flex h-6 w-6 items-center justify-center rounded-lg bg-neutral-800 text-neutral-400">↺</span>
+              <span>Reset Today's Counters</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Kairo-Style Habit Counter Widgets -->
+        <section class="space-y-3">
+          <div class="flex items-center justify-between px-1">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-neutral-400">Daily Habit Counters</h2>
+            <span id="habit-total-pct" class="text-xs font-mono font-semibold text-emerald-400">0%</span>
+          </div>
+          <div id="kairo-widgets-container" class="space-y-3">
+            <!-- Rendered dynamically via JS -->
+          </div>
+        </section>
+
+      </aside>
+
+      <!-- ==================== CENTER COLUMN (6 cols) ==================== -->
+      <div class="lg:col-span-6 space-y-6">
+
+        <!-- Today's Focus Sage-Green Callout Box -->
+        <section class="rounded-2xl bg-sageBg border border-sageBorder p-5 shadow-md">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-bold text-white tracking-tight">Today's Focus</h2>
+              <span class="text-base">🌱</span>
+              <span id="focus-mode-pill" class="rounded-md bg-black/30 border border-sageBorder px-2 py-0.5 text-[11px] font-medium text-emerald-300">
+                HFU Campus
+              </span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="todays-focus-progress" class="text-xs font-mono text-emerald-300 font-semibold">0/5 done</span>
+              <button onclick="openModal('task')"
+                class="rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 px-2.5 py-1 text-xs font-medium text-emerald-200 transition">
+                + Add
+              </button>
+            </div>
+          </div>
+
+          <ul id="todays-focus-list" class="space-y-2">
+            <!-- Rendered dynamically via JS -->
+          </ul>
+        </section>
+
+        <!-- Tabbed Schedule & Deadlines Hub -->
+        <section class="rounded-2xl bg-notionCard border border-notionBorder overflow-hidden shadow-sm">
+          <!-- Tab Navigation Header -->
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-notionBorder bg-[#1c1c1c] px-4 py-3">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button onclick="switchCenterTab('hfu')" id="tab-btn-hfu"
+                class="rounded-lg px-3 py-1.5 text-xs font-semibold transition flex items-center gap-1.5">
+                <span>📅</span>
+                <span>HFU BME1 Timetable</span>
+              </button>
+              <button onclick="switchCenterTab('travel')" id="tab-btn-travel"
+                class="rounded-lg px-3 py-1.5 text-xs font-semibold transition flex items-center gap-1.5">
+                <span>🌍</span>
+                <span>Travel Leave (23.12–06.01)</span>
+              </button>
+              <button onclick="switchCenterTab('deadlines')" id="tab-btn-deadlines"
+                class="rounded-lg px-3 py-1.5 text-xs font-semibold transition flex items-center gap-1.5">
+                <span>✅</span>
+                <span>Deadlines &amp; Tasks</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- TAB 1: HFU BME1 Weekly Timetable -->
+          <div id="tab-panel-hfu" class="p-4 sm:p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-semibold text-white">HFU Furtwangen / VS-Schwenningen — BME1 Schedule</h3>
+                <p class="text-xs text-neutral-400">Integrated with morning &amp; evening German sprints</p>
+              </div>
+              <!-- Day selector pills -->
+              <div class="flex items-center gap-1 bg-notionBg p-1 rounded-xl border border-notionBorder" id="hfu-day-pills">
+                <!-- Rendered via JS -->
+              </div>
+            </div>
+
+            <div id="hfu-day-schedule" class="space-y-2.5">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+
+          <!-- TAB 2: World Travel Leave Routine -->
+          <div id="tab-panel-travel" class="hidden p-4 sm:p-5 space-y-4">
+            <div class="rounded-xl bg-amber-500/10 border border-amber-500/25 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-semibold text-amber-200">World Travel Leave Anchor System (23.12.2026 – 06.01.2027)</h3>
+                <p class="text-xs text-amber-100/80 mt-0.5">Event-anchored blocks that work across flights, trains, hotels, and any time zone.</p>
+              </div>
+              <span class="shrink-0 rounded-lg bg-amber-500/20 px-2.5 py-1 text-[11px] font-semibold text-amber-200">
+                Rule: Never Miss Twice
+              </span>
+            </div>
+
+            <div id="travel-schedule-list" class="space-y-2.5">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+
+          <!-- TAB 3: Today's Deadlines & Tasks Table -->
+          <div id="tab-panel-deadlines" class="hidden p-4 sm:p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-semibold text-white">Tasks, German Goals &amp; BME1 Assignments</h3>
+                <p class="text-xs text-neutral-400">Click any status pill to cycle: Not started → In progress → Done</p>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto rounded-xl border border-notionBorder">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-[#1b1b1b] text-neutral-400 border-b border-notionBorder">
+                  <tr>
+                    <th class="py-2.5 px-3 font-medium">Task / Page</th>
+                    <th class="py-2.5 px-3 font-medium">Status</th>
+                    <th class="py-2.5 px-3 font-medium">Tag</th>
+                    <th class="py-2.5 px-3 font-medium">Due</th>
+                    <th class="py-2.5 px-2 text-right font-medium"></th>
+                  </tr>
+                </thead>
+                <tbody id="deadlines-tbody" class="divide-y divide-notionBorder">
+                  <!-- Rendered via JS -->
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Inline "+ New page" Adder -->
+            <form onsubmit="addDeadlineRow(event)" class="flex flex-wrap sm:flex-nowrap items-center gap-2 pt-1">
+              <input id="new-deadline-title" type="text" required placeholder="+ New page (e.g., Translate GrlMedTech terms)..."
+                class="flex-1 rounded-xl bg-notionBg border border-notionBorder px-3 py-2 text-xs text-white placeholder-neutral-500 focus:border-emerald-500 focus:outline-none" />
+              <select id="new-deadline-tag"
+                class="rounded-xl bg-notionBg border border-notionBorder px-2.5 py-2 text-xs text-neutral-200 focus:border-emerald-500 focus:outline-none">
+                <option value="German">🇩🇪 German</option>
+                <option value="BME1">🧬 BME1</option>
+                <option value="Urgent">🔥 Urgent</option>
+                <option value="Travel">✈️ Travel</option>
+              </select>
+              <input id="new-deadline-date" type="text" placeholder="e.g. 18.12.2026"
+                class="w-28 rounded-xl bg-notionBg border border-notionBorder px-2.5 py-2 text-xs text-neutral-200 placeholder-neutral-500 focus:border-emerald-500 focus:outline-none" />
+              <button type="submit"
+                class="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-white transition">
+                Add
+              </button>
+            </form>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- ==================== RIGHT COLUMN (3 cols) ==================== -->
+      <aside class="lg:col-span-3 space-y-6">
+
+        <!-- This Week's Focus Sage-Green Callout Card -->
+        <section class="rounded-2xl bg-sageBg border border-sageBorder p-4 shadow-md">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-1.5">
+              <h2 class="text-sm font-bold text-white">This Week's Focus</h2>
+              <span>✨</span>
+            </div>
+            <span id="weekly-focus-count" class="text-xs font-mono text-emerald-300">0/5</span>
+          </div>
+          <ul id="weekly-focus-list" class="space-y-2">
+            <!-- Rendered via JS -->
+          </ul>
+        </section>
+
+        <!-- 28-Day Streak & Consistency Heatmap (14.12.2026 – 10.01.2027) -->
+        <section class="rounded-2xl bg-notionCard border border-notionBorder p-4 shadow-sm space-y-3.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-bold text-white">28-Day Discipline Streak</h2>
+              <p class="text-[11px] text-neutral-400">14.12.2026 – 10.01.2027</p>
+            </div>
+            <div class="text-right">
+              <div id="streak-days-badge" class="text-sm font-mono font-bold text-emerald-400">0d 🔥</div>
+              <div id="consistency-pct-label" class="text-[11px] text-neutral-400">0% rate</div>
+            </div>
+          </div>
+
+          <!-- Legend -->
+          <div class="flex items-center justify-between text-[10px] text-neutral-400 bg-notionBg rounded-lg px-2.5 py-1.5 border border-notionBorder">
+            <span class="flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-sm bg-neutral-800 border border-neutral-700 inline-block"></span> Pending</span>
+            <span class="flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-sm bg-amber-500/30 border border-amber-400 inline-block"></span> Leave (23.12–06.01)</span>
+            <span class="flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-sm bg-emerald-500 inline-block"></span> Done</span>
+          </div>
+
+          <!-- 7x4 Grid -->
+          <div>
+            <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-medium text-neutral-500 mb-1">
+              <span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span><span>Sa</span><span>So</span>
+            </div>
+            <div id="heatmap-grid" class="grid grid-cols-7 gap-1.5">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+
+          <p class="text-[11px] text-neutral-400 leading-relaxed">
+            Tap any date tile to mark your daily discipline check-in complete. Gold-ringed tiles indicate your <span class="text-amber-300 font-medium">World Travel Leave</span>.
+          </p>
+        </section>
+
+        <!-- Travel City Log Mini-Feed -->
+        <section class="rounded-2xl bg-notionCard border border-notionBorder p-4 shadow-sm">
+          <div class="flex items-center justify-between mb-2.5">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-neutral-400">Recent Check-In Cities</h2>
+            <button onclick="openModal('city')" class="text-[11px] text-emerald-400 hover:underline">+ Log</button>
+          </div>
+          <div id="city-history-list" class="space-y-1.5 text-xs">
+            <!-- Rendered via JS -->
+          </div>
+        </section>
+
+      </aside>
+    </div>
+  </main>
+
+  <!-- Interactive Modal (Custom Replacement for alert/prompt/confirm) -->
+  <div id="modal-backdrop" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-xs">
+    <div class="w-full max-w-md rounded-2xl bg-notionCard border border-notionBorder p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 id="modal-title" class="text-base font-bold text-white">Modal Title</h3>
+        <button onclick="closeModal()" class="rounded-lg p-1 text-neutral-400 hover:bg-notionHover hover:text-white">✕</button>
+      </div>
+      <div id="modal-body" class="space-y-3 text-sm text-neutral-300">
+        <!-- Dynamic modal content -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== DEFAULT DATA & STATE ====================
+    const STORAGE_KEY = 'hfu_bme1_ultimate_planner_v1';
+
+    const DEFAULT_STATE = {
+      mode: 'campus', // 'campus' | 'travel'
+      useLocalTravelTz: false,
+      currentCity: 'Villingen-Schwenningen, DE',
+      cityLog: [
+        { city: 'Villingen-Schwenningen, DE', date: '13.12.2026', note: 'HFU Campus Prep' }
+      ],
+      kairoHabits: [
+        { id: 'de-flash', title: 'German Flashcards & Grammar', icon: '🇩🇪', current: 15, target: 30, step: 5, unit: 'mins', color: 'emerald' },
+        { id: 'de-audio', title: 'German Listening / Podcast', icon: '🎧', current: 10, target: 30, step: 5, unit: 'mins', color: 'sky' },
+        { id: 'hydrate', title: 'Hydration & Movement', icon: '💧', current: 4, target: 8, step: 1, unit: 'glasses', color: 'blue' },
+        { id: 'bme1', title: 'BME1 Review / Study Block', icon: '🧬', current: 30, target: 60, step: 15, unit: 'mins', color: 'amber' }
+      ],
+      todaysFocus: {
+        campus: [
+          { id: 'c1', time: '07:30', text: 'Wake & Zero Phone (20m hydration + stretch)', done: true },
+          { id: 'c2', time: '07:50', text: 'Pocket German Sprint: Anki deck + 5 sentences', done: false },
+          { id: 'c3', time: '09:45', text: 'Attend HFU BME1 Lecture / Lab & take German vocab notes', done: false },
+          { id: 'c4', time: '17:30', text: 'German Audio Walk (Easy German / Slow German 20m)', done: false },
+          { id: 'c5', time: '21:30', text: '2-Min Shutdown Log & pack bag for tomorrow', done: false }
+        ],
+        travel: [
+          { id: 't1', time: 'Upon Waking', text: 'Hydrate + 20m zero social media (any time zone)', done: false },
+          { id: 't2', time: 'Morning Coffee', text: 'Pocket German: 15m flashcards + 5 trip sentences in German', done: false },
+          { id: 't3', time: 'Transit / Flight', text: '25m downloaded German podcast + read local signs in German', done: false },
+          { id: 't4', time: 'Midday Pocket', text: '15m 1-page BME1 summary review (GrlMedTech / SimTech)', done: false },
+          { id: 't5', time: 'Before Sleep', text: '2-Min Travel Log: Mark streak tile & log city', done: false }
+        ]
+      },
+      weeklyFocus: [
+        { id: 'w1', text: 'Stick to daily 30m German sprint (even on travel days)', done: true },
+        { id: 'w2', text: 'Complete 4x movement / outdoor walks (30m+)', done: false },
+        { id: 'w3', text: 'Review GrlMedTech & SimTech key summaries before 23.12', done: false },
+        { id: 'w4', text: 'Download offline Anki + German podcasts for flight', done: false },
+        { id: 'w5', text: 'Never miss twice while traveling (23.12 – 06.01)', done: false }
+      ],
+      deadlines: [
+        { id: 'd1', title: 'Pack offline Anki decks & German podcasts for World Leave', status: 'In progress', tag: 'Travel', due: '22.12.2026' },
+        { id: 'd2', title: 'GrlMedTech — Translate 25 core biomedical terms to German', status: 'In progress', tag: 'BME1', due: '18.12.2026' },
+        { id: 'd3', title: 'SimTech — Review A. Battistel lecture exercises (H 1.02 / G 0.04)', status: 'Not started', tag: 'BME1', due: '21.12.2026' },
+        { id: 'd4', title: 'Prog — Complete J. Kretschmer lab prep & code review', status: 'Done', tag: 'Urgent', due: '17.12.2026' },
+        { id: 'd5', title: '15-Day Travel German Streak (23.12.2026 – 06.01.2027)', status: 'Not started', tag: 'German', due: '06.01.2027' }
+      ],
+      selectedHfuDay: 'Mon',
+      completedDays: {
+        '2026-12-14': false
+      }
+    };
+
+    // Exact HFU BME1 Weekly Timetable + German Integration
+    const HFU_TIMETABLE = {
+      Mon: [
+        { time: '07:50 – 08:45', title: '🇩🇪 Morning German Grammar & Anki', room: 'Home / Library', prof: 'Daily Sprint', type: 'german' },
+        { time: '09:45 – 11:15', title: 'PM (Projektmanagement)', room: 'H 1.02 - VS-H', prof: 'U. Kallmann • BME1', type: 'lecture' },
+        { time: '14:00 – 17:15', title: 'SimTech (Simulationstechnik)', room: 'H 1.02 - VS-H', prof: 'A. Battistel • BME1', type: 'lecture' },
+        { time: '18:00 – 18:30', title: '🎧 German Listening Walk', room: 'VS-Schwenningen', prof: 'Easy German Podcast', type: 'german' }
+      ],
+      Tue: [
+        { time: '07:50 – 08:45', title: '🇩🇪 German Vocab & Medical Terms', room: 'Home / Café', prof: 'Daily Sprint', type: 'german' },
+        { time: '09:45 – 11:15', title: 'GrlMedTech (Grundlagen der Medizintechnik)', room: 'A0.10 - VS-A', prof: 'M. Taskin • BME1', type: 'lecture' },
+        { time: '13:00 – 15:00', title: '🧬 BME1 Deep Study & Summary Sheet', room: 'HFU Library', prof: 'GrlMedTech + PM Review', type: 'study' }
+      ],
+      Wed: [
+        { time: '07:50 – 08:45', title: '🇩🇪 German Speaking / Shadowing', room: 'Home', prof: 'Daily Sprint', type: 'german' },
+        { time: '09:45 – 13:00', title: 'SimTech (Simulationstechnik)', room: 'G 0.04 - VS-G', prof: 'A. Battistel • BME1', type: 'lecture' },
+        { time: '15:00 – 16:30', title: '🧬 SimTech Practice Problems', room: 'HFU Study Room', prof: 'Self-Study Block', type: 'study' }
+      ],
+      Thu: [
+        { time: '08:30 – 09:30', title: '🇩🇪 German Grammar & Writing', room: 'Home', prof: 'Daily Sprint', type: 'german' },
+        { time: '11:30 – 13:00', title: 'Prog (Programmieren)', room: 'G 0.03 - VS-G', prof: 'J. Kretschmer • BME1', type: 'lecture' },
+        { time: '14:00 – 15:30', title: 'Prog (Programmieren Lab/Übung)', room: 'E1.04 - VS-E', prof: 'J. Kretschmer • BME1', type: 'lecture' }
+      ],
+      Fri: [
+        { time: '07:50 – 08:45', title: '🇩🇪 Quick German Flashcards (Pre-Lab)', room: 'Home', prof: 'Minimum-Viable Sprint', type: 'german' },
+        { time: '09:45 – 17:15', title: 'PrakMedTech (Praktikum Medizintechnik)', room: 'B3.01 - VS-B', prof: 'A. Bumüller • BME1', type: 'lab' },
+        { time: '20:30 – 21:00', title: '✨ Weekly Review & Weekend Reset', room: 'Home', prof: 'Log 28-Day Streak', type: 'study' }
+      ]
+    };
+
+    // Event-Anchored World Travel Leave Routine (23.12.2026 - 06.01.2027)
+    const TRAVEL_ROUTINE = [
+      {
+        anchor: 'Anchor 1 • Upon Waking (Any Time Zone)',
+        title: 'Hydrate + 20 Mins Screen-Free Morning',
+        detail: 'Drink 500ml water before opening social media or news. Protects focus against jetlag.',
+        floor: 'Floor: 1 glass of water + 5 deep breaths'
+      },
+      {
+        anchor: 'Anchor 2 • With Morning Coffee / Breakfast',
+        title: '🇩🇪 Pocket German Sprint (20–30 mins)',
+        detail: 'Complete due Anki flashcards offline + write 5 short German sentences describing what you see today.',
+        floor: 'Floor: 10 minutes of flashcards'
+      },
+      {
+        anchor: 'Anchor 3 • Flight, Train, or Café Wait',
+        title: '🎧 German Immersion Audio (25–30 mins)',
+        detail: 'Listen to downloaded Easy German / Slow German episodes and read local menus or airport signs in German.',
+        floor: 'Floor: 1 short podcast segment (10m)'
+      },
+      {
+        anchor: 'Anchor 4 • Afternoon Sightseeing / Walk',
+        title: '🚶‍♂️ Active Exploration (30+ mins)',
+        detail: 'Explore the city on foot to stay energized and reset circadian rhythm across time zones.',
+        floor: 'Floor: 15-minute brisk walk'
+      },
+      {
+        anchor: 'Anchor 5 • Evening Wind-Down',
+        title: '🧬 Light BME1 Refresh + 2-Min Check-In',
+        detail: 'Skim 1 condensed summary card (GrlMedTech / SimTech / Prog) so returning on 07.01.2027 feels effortless.',
+        floor: 'Floor: Tap today’s tile on the 28-Day Streak'
+      }
+    ];
+
+    // Generate 28 days from 14.12.2026 to 10.01.2027
+    function generate28Days() {
+      const days = [];
+      const start = new Date(2026, 11, 14); // Dec 14, 2026 (Monday)
+      for (let i = 0; i < 28; i++) {
+        const d = new Date(start);
+        d.setDate(start.getDate() + i);
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        const iso = `${yyyy}-${mm}-${dd}`;
+        // Travel leave window: 2026-12-23 through 2027-01-06
+        const isLeave = (iso >= '2026-12-23' && iso <= '2027-01-06');
+        days.push({
+          iso,
+          label: `${dd}.${mm}`,
+          dayNum: d.getDate(),
+          isLeave
+        });
+      }
+      return days;
+    }
+
+    const DAYS_28 = generate28Days();
+
+    // Load or initialize state
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(DEFAULT_STATE),
+          ...parsed,
+          todaysFocus: {
+            ...structuredClone(DEFAULT_STATE.todaysFocus),
+            ...(parsed.todaysFocus || {})
+          }
+        };
+      } catch (e) {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    let state = loadState();
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Storage unavailable', e);
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2400);
+    }
+
+    // ==================== RETRO FLIP CLOCK ====================
+    function updateClock() {
+      const now = new Date();
+      let displayDate = now;
+      let tzText = 'Villingen-Schwenningen (CET)';
+
+      if (!state.useLocalTravelTz) {
+        // Format in Europe/Berlin (Villingen-Schwenningen)
+        try {
+          const berlinStr = now.toLocaleString('en-US', { timeZone: 'Europe/Berlin' });
+          displayDate = new Date(berlinStr);
+        } catch (e) {
+          displayDate = now;
+        }
+      } else {
+        tzText = 'Device Local Travel Time';
+      }
+
+      const h = String(displayDate.getHours()).padStart(2, '0');
+      const m = String(displayDate.getMinutes()).padStart(2, '0');
+      const s = String(displayDate.getSeconds()).padStart(2, '0');
+
+      document.getElementById('clock-hours').textContent = h;
+      document.getElementById('clock-mins').textContent = m;
+      document.getElementById('clock-secs').textContent = s;
+      document.getElementById('tz-label').textContent = tzText;
+
+      const dateOpts = { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' };
+      document.getElementById('clock-date-label').textContent = displayDate.toLocaleDateString('en-GB', dateOpts);
+    }
+
+    function toggleTimezone() {
+      state.useLocalTravelTz = !state.useLocalTravelTz;
+      saveState();
+      updateClock();
+      showToast(state.useLocalTravelTz ? 'Switched to Device Local Travel Time' : 'Switched to HFU CET Time');
+    }
+
+    // ==================== MODE SWITCHER ====================
+    function setMode(newMode) {
+      state.mode = newMode;
+      saveState();
+      renderModeUI();
+      renderTodaysFocus();
+      if (newMode === 'travel') {
+        switchCenterTab('travel');
+        showToast('World Travel Leave Mode active (23.12 – 06.01)');
+      } else {
+        switchCenterTab('hfu');
+        showToast('HFU Campus Mode active');
+      }
+    }
+
+    function renderModeUI() {
+      const campusBtn = document.getElementById('btn-mode-campus');
+      const travelBtn = document.getElementById('btn-mode-travel');
+      const focusPill = document.getElementById('focus-mode-pill');
+
+      if (state.mode === 'campus') {
+        campusBtn.className = 'rounded-lg px-3 py-1.5 text-xs font-semibold transition-all flex items-center gap-1.5 bg-emerald-600 text-white shadow';
+        travelBtn.className = 'rounded-lg px-3 py-1.5 text-xs font-semibold transition-all flex items-center gap-1.5 text-neutral-300 hover:text-white';
+        focusPill.textContent = 'HFU Campus';
+      } else {
+        travelBtn.className = 'rounded-lg px-3 py-1.5 text-xs font-semibold transition-all flex items-center gap-1.5 bg-amber-500 text-neutral-950 shadow';
+        campusBtn.className = 'rounded-lg px-3 py-1.5 text-xs font-semibold transition-all flex items-center gap-1.5 text-neutral-300 hover:text-white';
+        focusPill.textContent = 'World Travel Leave';
+      }
+
+      document.getElementById('city-name-display').textContent = state.currentCity;
+    }
+
+    // ==================== KAIRO HABIT COUNTERS ====================
+    const COLOR_MAP = {
+      emerald: { bg: 'bg-emerald-500/10', border: 'border-emerald-500/25', bar: 'bg-emerald-400', text: 'text-emerald-300' },
+      sky: { bg: 'bg-sky-500/10', border: 'border-sky-500/25', bar: 'bg-sky-400', text: 'text-sky-300' },
+      blue: { bg: 'bg-blue-500/10', border: 'border-blue-500/25', bar: 'bg-blue-400', text: 'text-blue-300' },
+      amber: { bg: 'bg-amber-500/10', border: 'border-amber-500/25', bar: 'bg-amber-400', text: 'text-amber-300' }
+    };
+
+    function renderKairoWidgets() {
+      const container = document.getElementById('kairo-widgets-container');
+      container.innerHTML = '';
+
+      let totalRatio = 0;
+
+      state.kairoHabits.forEach((h) => {
+        const pct = Math.min(100, Math.round((h.current / h.target) * 100));
+        totalRatio += Math.min(1, h.current / h.target);
+        const theme = COLOR_MAP[h.color] || COLOR_MAP.emerald;
+        const isComplete = h.current >= h.target;
+
+        const card = document.createElement('div');
+        card.className = `rounded-2xl border ${theme.border} ${theme.bg} p-3.5 transition-all relative overflow-hidden`;
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2 relative z-10">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-black/30 text-lg">
+                ${h.icon}
+              </div>
+              <div class="min-w-0">
+                <div class="font-mono text-sm font-bold text-white flex items-center gap-1.5">
+                  <span>${h.current}/${h.target}</span>
+                  <span class="text-[11px] font-sans font-normal text-neutral-300">${h.unit}</span>
+                  ${isComplete ? '<span class="text-xs text-emerald-400">✓</span>' : ''}
+                </div>
+                <div class="truncate text-xs font-medium text-neutral-200">${h.title}</div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="adjustHabit('${h.id}', -${h.step})" aria-label="Decrease ${h.title}"
+                class="h-8 w-8 rounded-lg bg-black/35 hover:bg-black/60 border border-white/10 font-mono text-sm font-bold text-neutral-200 transition active:scale-95">
+                −
+              </button>
+              <button onclick="adjustHabit('${h.id}', ${h.step})" aria-label="Increase ${h.title}"
+                class="h-8 w-8 rounded-lg bg-black/45 hover:bg-black/70 border border-white/15 font-mono text-sm font-bold ${theme.text} transition active:scale-95">
+                +
+              </button>
+            </div>
+          </div>
+
+          <div class="mt-3 h-2 w-full rounded-full bg-black/40 overflow-hidden">
+            <div class="h-full ${theme.bar} rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      const overallPct = Math.round((totalRatio / state.kairoHabits.length) * 100);
+      document.getElementById('habit-total-pct').textContent = `${overallPct}%`;
+    }
+
+    function adjustHabit(id, delta) {
+      const habit = state.kairoHabits.find(h => h.id === id);
+      if (!habit) return;
+      habit.current = Math.max(0, habit.current + delta);
+      saveState();
+      renderKairoWidgets();
+      if (delta > 0 && habit.current === habit.target) {
+        showToast(`Goal reached: ${habit.title}!`);
+      }
+    }
+
+    function quickAddGerman() {
+      const de = state.kairoHabits.find(h => h.id === 'de-flash');
+      if (de) {
+        de.current += 15;
+        saveState();
+        renderKairoWidgets();
+        showToast('+15 mins logged to German Flashcards & Grammar!');
+      }
+    }
+
+    // ==================== TODAY'S FOCUS CHECKLIST ====================
+    function renderTodaysFocus() {
+      const list = document.getElementById('todays-focus-list');
+      const items = state.todaysFocus[state.mode] || [];
+      list.innerHTML = '';
+
+      let doneCount = 0;
+      items.forEach((item) => {
+        if (item.done) doneCount++;
+        const li = document.createElement('li');
+        li.className = 'group flex items-center justify-between gap-2.5 rounded-xl bg-black/20 hover:bg-black/30 px-3 py-2.5 border border-white/5 transition';
+        li.innerHTML = `
+          <label class="flex items-start sm:items-center gap-3 cursor-pointer flex-1 min-w-0">
+            <input type="checkbox" class="notion-checkbox mt-0.5 sm:mt-0" ${item.done ? 'checked' : ''}
+              onchange="toggleTodaysFocus('${item.id}')" />
+            <div class="flex flex-wrap items-center gap-2 min-w-0">
+              <span class="rounded bg-black/35 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-emerald-300 shrink-0">
+                ${item.time}
+              </span>
+              <span class="text-xs sm:text-sm ${item.done ? 'line-through text-neutral-400' : 'text-neutral-100'}">
+                ${escapeHtml(item.text)}
+              </span>
+            </div>
+          </label>
+          <button onclick="deleteTodaysFocus('${item.id}')" title="Delete item"
+            class="opacity-60 sm:opacity-0 group-hover:opacity-100 rounded-md px-1.5 py-0.5 text-xs text-neutral-400 hover:bg-red-500/20 hover:text-red-300 transition">
+            ✕
+          </button>
+        `;
+        list.appendChild(li);
+      });
+
+      document.getElementById('todays-focus-progress').textContent = `${doneCount}/${items.length} done`;
+    }
+
+    function toggleTodaysFocus(id) {
+      const items = state.todaysFocus[state.mode] || [];
+      const found = items.find(i => i.id === id);
+      if (found) {
+        found.done = !found.done;
+        saveState();
+        renderTodaysFocus();
+      }
+    }
+
+    function deleteTodaysFocus(id) {
+      state.todaysFocus[state.mode] = (state.todaysFocus[state.mode] || []).filter(i => i.id !== id);
+      saveState();
+      renderTodaysFocus();
+      showToast('Removed focus item');
+    }
+
+    // ==================== CENTER TABS (HFU / TRAVEL / DEADLINES) ====================
+    function switchCenterTab(tabName) {
+      ['hfu', 'travel', 'deadlines'].forEach(t => {
+        const btn = document.getElementById(`tab-btn-${t}`);
+        const panel = document.getElementById(`tab-panel-${t}`);
+        if (t === tabName) {
+          btn.className = 'rounded-lg px-3 py-1.5 text-xs font-semibold transition flex items-center gap-1.5 bg-notionHover text-white border border-notionBorder';
+          panel.classList.remove('hidden');
+        } else {
+          btn.className = 'rounded-lg px-3 py-1.5 text-xs font-semibold transition flex items-center gap-1.5 text-neutral-400 hover:text-neutral-200';
+          panel.classList.add('hidden');
+        }
+      });
+    }
+
+    function renderHfuTimetable() {
+      const pills = document.getElementById('hfu-day-pills');
+      const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+      pills.innerHTML = days.map(d => {
+        const active = state.selectedHfuDay === d;
+        return `<button onclick="selectHfuDay('${d}')"
+          class="rounded-lg px-2.5 py-1 text-xs font-semibold transition ${active ? 'bg-emerald-600 text-white' : 'text-neutral-400 hover:text-white'}">
+          ${d}
+        </button>`;
+      }).join('');
+
+      const container = document.getElementById('hfu-day-schedule');
+      const blocks = HFU_TIMETABLE[state.selectedHfuDay] || [];
+      container.innerHTML = blocks.map(b => {
+        let badgeStyle = 'bg-emerald-500/15 text-emerald-300 border-emerald-500/25';
+        let cardAccent = 'border-l-4 border-l-emerald-500';
+        if (b.type === 'german') {
+          badgeStyle = 'bg-amber-500/15 text-amber-300 border-amber-500/25';
+          cardAccent = 'border-l-4 border-l-amber-400';
+        } else if (b.type === 'lab') {
+          badgeStyle = 'bg-sky-500/15 text-sky-300 border-sky-500/25';
+          cardAccent = 'border-l-4 border-l-sky-400';
+        } else if (b.type === 'study') {
+          badgeStyle = 'bg-purple-500/15 text-purple-300 border-purple-500/25';
+          cardAccent = 'border-l-4 border-l-purple-400';
+        }
+
+        return `
+          <div class="rounded-xl bg-notionBg border border-notionBorder ${cardAccent} p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="font-mono text-xs font-bold text-neutral-300">${b.time}</span>
+                <span class="rounded-md border px-2 py-0.5 text-[11px] font-medium ${badgeStyle}">${b.room}</span>
+              </div>
+              <div class="text-sm font-semibold text-white mt-1">${b.title}</div>
+            </div>
+            <div class="text-xs text-neutral-400 sm:text-right font-medium">
+              ${b.prof}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectHfuDay(day) {
+      state.selectedHfuDay = day;
+      saveState();
+      renderHfuTimetable();
+    }
+
+    function renderTravelRoutine() {
+      const container = document.getElementById('travel-schedule-list');
+      container.innerHTML = TRAVEL_ROUTINE.map(r => `
+        <div class="rounded-xl bg-notionBg border border-notionBorder p-3.5 space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[11px] font-mono font-semibold text-amber-300">${r.anchor}</span>
+            <span class="rounded-md bg-sageBg border border-sageBorder px-2 py-0.5 text-[11px] text-emerald-300 font-medium">
+              ${r.floor}
+            </span>
+          </div>
+          <div class="text-sm font-semibold text-white">${r.title}</div>
+          <p class="text-xs text-neutral-400 leading-relaxed">${r.detail}</p>
+        </div>
+      `).join('');
+    }
+
+    // ==================== DEADLINES & TASKS TABLE ====================
+    function renderDeadlines() {
+      const tbody = document.getElementById('deadlines-tbody');
+      tbody.innerHTML = state.deadlines.map(item => {
+        let statusClass = 'bg-neutral-700/60 text-neutral-200';
+        let dotClass = 'bg-neutral-400';
+        if (item.status === 'In progress') {
+          statusClass = 'bg-amber-500/20 text-amber-300 border border-amber-500/30';
+          dotClass = 'bg-amber-400';
+        } else if (item.status === 'Done') {
+          statusClass = 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+          dotClass = 'bg-emerald-400';
+        }
+
+        let tagClass = 'bg-sky-500/15 text-sky-300';
+        if (item.tag === 'Urgent') tagClass = 'bg-rose-500/20 text-rose-300';
+        if (item.tag === 'German') tagClass = 'bg-amber-500/20 text-amber-300';
+        if (item.tag === 'Travel') tagClass = 'bg-purple-500/20 text-purple-300';
+
+        return `
+          <tr class="hover:bg-notionHover/50 transition">
+            <td class="py-2.5 px-3 font-medium ${item.status === 'Done' ? 'line-through text-neutral-500' : 'text-neutral-100'}">
+              📄 ${escapeHtml(item.title)}
+            </td>
+            <td class="py-2.5 px-3">
+              <button onclick="cycleDeadlineStatus('${item.id}')"
+                class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${statusClass}">
+                <span class="h-1.5 w-1.5 rounded-full ${dotClass}"></span>
+                <span>${item.status}</span>
+              </button>
+            </td>
+            <td class="py-2.5 px-3">
+              <span class="rounded-md px-2 py-0.5 text-[11px] font-medium ${tagClass}">${item.tag}</span>
+            </td>
+            <td class="py-2.5 px-3 font-mono text-[11px] text-neutral-400">${escapeHtml(item.due || '—')}</td>
+            <td class="py-2.5 px-2 text-right">
+              <button onclick="deleteDeadline('${item.id}')" class="text-neutral-500 hover:text-red-400 px-1.5">✕</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function cycleDeadlineStatus(id) {
+      const order = ['Not started', 'In progress', 'Done'];
+      const item = state.deadlines.find(d => d.id === id);
+      if (!item) return;
+      const nextIdx = (order.indexOf(item.status) + 1) % order.length;
+      item.status = order[nextIdx];
+      saveState();
+      renderDeadlines();
+    }
+
+    function addDeadlineRow(e) {
+      e.preventDefault();
+      const titleInput = document.getElementById('new-deadline-title');
+      const tagSelect = document.getElementById('new-deadline-tag');
+      const dateInput = document.getElementById('new-deadline-date');
+      const title = titleInput.value.trim();
+      if (!title) return;
+
+      state.deadlines.unshift({
+        id: 'd-' + Date.now(),
+        title,
+        status: 'Not started',
+        tag: tagSelect.value,
+        due: dateInput.value.trim() || 'This Week'
+      });
+
+      titleInput.value = '';
+      dateInput.value = '';
+      saveState();
+      renderDeadlines();
+      showToast('Added to Deadlines & Tasks');
+    }
+
+    function deleteDeadline(id) {
+      state.deadlines = state.deadlines.filter(d => d.id !== id);
+      saveState();
+      renderDeadlines();
+    }
+
+    // ==================== THIS WEEK'S FOCUS (RIGHT COL) ====================
+    function renderWeeklyFocus() {
+      const list = document.getElementById('weekly-focus-list');
+      list.innerHTML = '';
+      let done = 0;
+
+      state.weeklyFocus.forEach(item => {
+        if (item.done) done++;
+        const li = document.createElement('li');
+        li.className = 'flex items-start gap-2.5 rounded-xl bg-black/20 px-2.5 py-2 border border-white/5';
+        li.innerHTML = `
+          <input type="checkbox" class="notion-checkbox mt-0.5" ${item.done ? 'checked' : ''}
+            onchange="toggleWeeklyFocus('${item.id}')" />
+          <span class="text-xs leading-snug ${item.done ? 'line-through text-neutral-400' : 'text-neutral-100'}">
+            ${escapeHtml(item.text)}
+          </span>
+        `;
+        list.appendChild(li);
+      });
+
+      document.getElementById('weekly-focus-count').textContent = `${done}/${state.weeklyFocus.length}`;
+    }
+
+    function toggleWeeklyFocus(id) {
+      const item = state.weeklyFocus.find(w => w.id === id);
+      if (item) {
+        item.done = !item.done;
+        saveState();
+        renderWeeklyFocus();
+      }
+    }
+
+    // ==================== 28-DAY HEATMAP & STREAK ====================
+    function renderHeatmap() {
+      const grid = document.getElementById('heatmap-grid');
+      grid.innerHTML = '';
+
+      let completedCount = 0;
+      let currentStreak = 0;
+      let runningStreak = 0;
+
+      DAYS_28.forEach(day => {
+        const isDone = !!state.completedDays[day.iso];
+        if (isDone) {
+          completedCount++;
+          runningStreak++;
+          if (runningStreak > currentStreak) currentStreak = runningStreak;
+        } else {
+          runningStreak = 0;
+        }
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.title = `${day.label}.2026 ${day.isLeave ? '(World Travel Leave)' : '(HFU Semester)'} — Click to toggle`;
+        btn.onclick = () => toggleDayCompletion(day.iso, day.label);
+
+        let tileClasses = 'aspect-square rounded-lg font-mono text-[11px] font-semibold flex items-center justify-center transition-all active:scale-90 ';
+        if (isDone) {
+          tileClasses += 'bg-emerald-500 text-neutral-950 shadow-sm shadow-emerald-500/30 ';
+        } else if (day.isLeave) {
+          tileClasses += 'bg-amber-500/15 text-amber-200 border border-amber-400/50 hover:bg-amber-500/25 ';
+        } else {
+          tileClasses += 'bg-neutral-800/90 text-neutral-400 border border-neutral-700/70 hover:border-neutral-500 ';
+        }
+
+        btn.className = tileClasses;
+        btn.textContent = day.dayNum;
+        grid.appendChild(btn);
+      });
+
+      const pct = Math.round((completedCount / DAYS_28.length) * 100);
+      document.getElementById('streak-days-badge').textContent = `${currentStreak}d 🔥`;
+      document.getElementById('consistency-pct-label').textContent = `${pct}% (${completedCount}/28)`;
+    }
+
+    function toggleDayCompletion(iso, label) {
+      state.completedDays[iso] = !state.completedDays[iso];
+      saveState();
+      renderHeatmap();
+      showToast(state.completedDays[iso] ? `Marked ${label}.2026 complete!` : `Unmarked ${label}.2026`);
+    }
+
+    // ==================== CITY CHECK-IN HISTORY ====================
+    function renderCityHistory() {
+      const container = document.getElementById('city-history-list');
+      container.innerHTML = state.cityLog.slice(0, 4).map(entry => `
+        <div class="flex items-center justify-between rounded-lg bg-notionBg border border-notionBorder px-2.5 py-1.5">
+          <div class="truncate">
+            <span class="font-medium text-neutral-200">📍 ${escapeHtml(entry.city)}</span>
+            ${entry.note ? `<span class="text-neutral-500"> • ${escapeHtml(entry.note)}</span>` : ''}
+          </div>
+          <span class="font-mono text-[10px] text-neutral-500 shrink-0 ml-2">${escapeHtml(entry.date)}</span>
+        </div>
+      `).join('');
+    }
+
+    // ==================== INTERACTIVE MODALS ====================
+    function openModal(type) {
+      const backdrop = document.getElementById('modal-backdrop');
+      const title = document.getElementById('modal-title');
+      const body = document.getElementById('modal-body');
+
+      if (type === 'task') {
+        title.textContent = "Add to Today's Focus 🌱";
+        body.innerHTML = `
+          <form onsubmit="submitNewFocusTask(event)" class="space-y-3">
+            <div>
+              <label class="block text-xs text-neutral-400 mb-1">Time / Anchor</label>
+              <input id="modal-task-time" type="text" value="${state.mode === 'campus' ? '18:30' : 'Evening'}" required
+                class="w-full rounded-xl bg-notionBg border border-notionBorder px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs text-neutral-400 mb-1">Habit or Task Description</label>
+              <input id="modal-task-text" type="text" placeholder="e.g., Practice 10 German sentences aloud" required
+                class="w-full rounded-xl bg-notionBg border border-notionBorder px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none" />
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" onclick="closeModal()" class="rounded-xl px-3 py-2 text-xs text-neutral-400 hover:text-white">Cancel</button>
+              <button type="submit" class="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-xs font-semibold text-white">Add Focus Item</button>
+            </div>
+          </form>
+        `;
+      } else if (type === 'city') {
+        title.textContent = "Log Travel City / Location 🌍";
+        body.innerHTML = `
+          <form onsubmit="submitNewCity(event)" class="space-y-3">
+            <div>
+              <label class="block text-xs text-neutral-400 mb-1">Current City &amp; Country</label>
+              <input id="modal-city-name" type="text" placeholder="e.g., Tokyo, Japan or Zurich, CH" required
+                class="w-full rounded-xl bg-notionBg border border-notionBorder px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs text-neutral-400 mb-1">Quick Note (Optional)</label>
+              <input id="modal-city-note" type="text" placeholder="e.g., German podcast on flight"
+                class="w-full rounded-xl bg-notionBg border border-notionBorder px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none" />
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" onclick="closeModal()" class="rounded-xl px-3 py-2 text-xs text-neutral-400 hover:text-white">Cancel</button>
+              <button type="submit" class="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-xs font-semibold text-white">Update Location</button>
+            </div>
+          </form>
+        `;
+      } else if (type === 'reset') {
+        title.textContent = "Reset Today's Habit Counters?";
+        body.innerHTML = `
+          <p class="text-xs text-neutral-400 leading-relaxed">
+            This will reset your 4 daily Kairo habit counters (German Flashcards, German Listening, Hydration, BME1 Review) back to 0 for a fresh day while keeping your 28-day streak intact.
+          </p>
+          <div class="flex justify-end gap-2 pt-3">
+            <button type="button" onclick="closeModal()" class="rounded-xl px-3 py-2 text-xs text-neutral-400 hover:text-white">Cancel</button>
+            <button type="button" onclick="confirmResetCounters()" class="rounded-xl bg-red-600 hover:bg-red-500 px-4 py-2 text-xs font-semibold text-white">Reset Counters</button>
+          </div>
+        `;
+      }
+
+      backdrop.classList.remove('hidden');
+      backdrop.classList.add('flex');
+    }
+
+    function closeModal() {
+      const backdrop = document.getElementById('modal-backdrop');
+      backdrop.classList.add('hidden');
+      backdrop.classList.remove('flex');
+    }
+
+    function submitNewFocusTask(e) {
+      e.preventDefault();
+      const time = document.getElementById('modal-task-time').value.trim();
+      const text = document.getElementById('modal-task-text').value.trim();
+      if (!text) return;
+
+      state.todaysFocus[state.mode].push({
+        id: 'f-' + Date.now(),
+        time: time || 'Today',
+        text,
+        done: false
+      });
+      saveState();
+      renderTodaysFocus();
+      closeModal();
+      showToast("Added to Today's Focus");
+    }
+
+    function submitNewCity(e) {
+      e.preventDefault();
+      const city = document.getElementById('modal-city-name').value.trim();
+      const note = document.getElementById('modal-city-note').value.trim();
+      if (!city) return;
+
+      const todayStr = new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+      state.currentCity = city;
+      state.cityLog.unshift({ city, date: todayStr, note });
+      saveState();
+      renderModeUI();
+      renderCityHistory();
+      closeModal();
+      showToast(`Location updated: ${city}`);
+    }
+
+    function confirmResetCounters() {
+      state.kairoHabits.forEach(h => h.current = 0);
+      saveState();
+      renderKairoWidgets();
+      closeModal();
+      showToast('Daily habit counters reset to 0');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // ==================== INITIALIZATION ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      updateClock();
+      setInterval(updateClock, 1000);
+
+      renderModeUI();
+      renderKairoWidgets();
+      renderTodaysFocus();
+      renderHfuTimetable();
+      renderTravelRoutine();
+      renderDeadlines();
+      renderWeeklyFocus();
+      renderHeatmap();
+      renderCityHistory();
+      switchCenterTab(state.mode === 'travel' ? 'travel' : 'hfu');
+    });
+  </script>
+</body>
+</html>
